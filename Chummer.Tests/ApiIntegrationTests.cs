@@ -22,6 +22,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 namespace Chummer.Tests;
 
 [TestClass]
+[TestCategory("ApiIntegration")]
 public class ApiIntegrationTests
 {
     private static readonly Uri BaseUri = ResolveBaseUri();
@@ -139,6 +140,10 @@ public class ApiIntegrationTests
         Assert.IsInstanceOfType<JsonArray>(payload["items"]);
         Assert.IsInstanceOfType<JsonArray>(payload["facets"]);
         Assert.IsInstanceOfType<JsonArray>(payload["sorts"]);
+        JsonArray items = payload["items"]!.AsArray();
+        Assert.IsTrue(items.OfType<JsonObject>().Any(item => string.Equals(item["kind"]?.GetValue<string>(), HubCatalogItemKinds.BuildKit, StringComparison.Ordinal)));
+        Assert.IsTrue(items.OfType<JsonObject>().Any(item => string.Equals(item["kind"]?.GetValue<string>(), HubCatalogItemKinds.NpcEntry, StringComparison.Ordinal)));
+        Assert.IsTrue(items.OfType<JsonObject>().Any(item => string.Equals(item["kind"]?.GetValue<string>(), HubCatalogItemKinds.EncounterPack, StringComparison.Ordinal)));
     }
 
     [TestMethod]
@@ -153,6 +158,20 @@ public class ApiIntegrationTests
         Assert.IsNotNull(payload["runtimeFingerprint"]);
         Assert.IsInstanceOfType<JsonArray>(payload["facts"]);
         Assert.IsInstanceOfType<JsonArray>(payload["actions"]);
+    }
+
+    [TestMethod]
+    public async Task Hub_project_detail_endpoint_returns_registered_npc_entry_projection()
+    {
+        using var client = CreateClient();
+
+        JsonObject payload = await GetRequiredJsonObject(client, $"/api/hub/projects/{HubCatalogItemKinds.NpcEntry}/red-samurai?ruleset=sr5");
+
+        Assert.AreEqual(HubCatalogItemKinds.NpcEntry, payload["summary"]?["kind"]?.GetValue<string>());
+        Assert.AreEqual("red-samurai", payload["summary"]?["itemId"]?.GetValue<string>());
+        Assert.IsInstanceOfType<JsonArray>(payload["facts"]);
+        Assert.IsInstanceOfType<JsonArray>(payload["actions"]);
+        Assert.IsTrue(payload["facts"]!.AsArray().OfType<JsonObject>().Any(fact => string.Equals(fact["factId"]?.GetValue<string>(), "threat-tier", StringComparison.Ordinal)));
     }
 
     [TestMethod]
@@ -231,6 +250,47 @@ public class ApiIntegrationTests
     }
 
     [TestMethod]
+    public async Task Hub_project_install_preview_endpoint_returns_registered_buildkit_preview()
+    {
+        using var client = CreateClient();
+        RuleProfileApplyTarget target = new(RuleProfileApplyTargetKinds.Workspace, "workspace-1");
+
+        using HttpResponseMessage response = await client.PostAsJsonAsync("/api/hub/projects/buildkit/street-sam-starter/install-preview?ruleset=sr5", target);
+        response.EnsureSuccessStatusCode();
+        JsonNode parsed = JsonNode.Parse(await response.Content.ReadAsStringAsync());
+        Assert.IsInstanceOfType<JsonObject>(parsed);
+        JsonObject payload = (JsonObject)parsed!;
+
+        Assert.AreEqual(HubCatalogItemKinds.BuildKit, payload["kind"]?.GetValue<string>());
+        Assert.AreEqual("street-sam-starter", payload["itemId"]?.GetValue<string>());
+        Assert.AreEqual("ready", payload["state"]?.GetValue<string>());
+        Assert.AreEqual("sha256:core", payload["runtimeFingerprint"]?.GetValue<string>());
+        Assert.IsInstanceOfType<JsonArray>(payload["changes"]);
+        Assert.IsInstanceOfType<JsonArray>(payload["diagnostics"]);
+    }
+
+    [TestMethod]
+    public async Task Hub_project_install_preview_endpoint_returns_registered_npc_entry_preview()
+    {
+        using var client = CreateClient();
+        RuleProfileApplyTarget target = new(RuleProfileApplyTargetKinds.Workspace, "workspace-1");
+
+        using HttpResponseMessage response = await client.PostAsJsonAsync($"/api/hub/projects/{HubCatalogItemKinds.NpcEntry}/red-samurai/install-preview?ruleset=sr5", target);
+        response.EnsureSuccessStatusCode();
+        JsonNode parsed = JsonNode.Parse(await response.Content.ReadAsStringAsync());
+        Assert.IsInstanceOfType<JsonObject>(parsed);
+        JsonObject payload = (JsonObject)parsed!;
+
+        Assert.AreEqual(HubCatalogItemKinds.NpcEntry, payload["kind"]?.GetValue<string>());
+        Assert.AreEqual("red-samurai", payload["itemId"]?.GetValue<string>());
+        Assert.AreEqual("ready", payload["state"]?.GetValue<string>());
+        Assert.AreEqual("sha256:core", payload["runtimeFingerprint"]?.GetValue<string>());
+        Assert.IsTrue(payload["campaignReturnSummary"]?.GetValue<string>()?.Contains("selected workspace", StringComparison.Ordinal) == true);
+        Assert.IsInstanceOfType<JsonArray>(payload["changes"]);
+        Assert.IsInstanceOfType<JsonArray>(payload["diagnostics"]);
+    }
+
+    [TestMethod]
     public async Task Hub_project_install_preview_endpoint_returns_not_found_for_unknown_project()
     {
         using var client = CreateClient();
@@ -273,6 +333,21 @@ public class ApiIntegrationTests
         Assert.AreEqual(HubCatalogItemKinds.RuleProfile, payload["kind"]?.GetValue<string>());
         Assert.AreEqual("official.sr5.core", payload["itemId"]?.GetValue<string>());
         Assert.IsInstanceOfType<JsonArray>(payload["rows"]);
+    }
+
+    [TestMethod]
+    public async Task Hub_project_compatibility_endpoint_returns_registered_npc_entry_matrix()
+    {
+        using var client = CreateClient();
+
+        JsonObject payload = await GetRequiredJsonObject(client, $"/api/hub/projects/{HubCatalogItemKinds.NpcEntry}/red-samurai/compatibility?ruleset=sr5");
+
+        Assert.AreEqual(HubCatalogItemKinds.NpcEntry, payload["kind"]?.GetValue<string>());
+        Assert.AreEqual("red-samurai", payload["itemId"]?.GetValue<string>());
+        Assert.IsInstanceOfType<JsonArray>(payload["rows"]);
+        Assert.IsTrue(payload["rows"]!.AsArray().OfType<JsonObject>().Any(row =>
+            string.Equals(row["kind"]?.GetValue<string>(), HubProjectCompatibilityRowKinds.CampaignReturn, StringComparison.Ordinal)
+            && string.Equals(row["state"]?.GetValue<string>(), HubProjectCompatibilityStates.Compatible, StringComparison.Ordinal)));
     }
 
     [TestMethod]
@@ -693,6 +768,29 @@ public class ApiIntegrationTests
         JsonObject buildkits = await GetRequiredJsonObject(client, "/api/buildkits?ruleset=sr5");
         Assert.IsNotNull(buildkits["count"]);
         Assert.IsInstanceOfType<JsonArray>(buildkits["entries"]);
+        Assert.IsTrue(
+            buildkits["entries"]!.AsArray().OfType<JsonObject>()
+                .Any(item => string.Equals(item["manifest"]?["buildKitId"]?.GetValue<string>(), "street-sam-starter", StringComparison.Ordinal)));
+    }
+
+    [TestMethod]
+    public async Task Buildkits_endpoint_reports_multiple_preview_starters_for_sr6()
+    {
+        using var client = CreateClient();
+
+        JsonObject buildkits = await GetRequiredJsonObject(client, "/api/buildkits?ruleset=sr6");
+        Assert.IsNotNull(buildkits["count"]);
+        Assert.IsInstanceOfType<JsonArray>(buildkits["entries"]);
+        JsonArray entries = buildkits["entries"]!.AsArray();
+        Assert.IsTrue(
+            entries.OfType<JsonObject>()
+                .Any(item => string.Equals(item["manifest"]?["buildKitId"]?.GetValue<string>(), "edge-runner-starter", StringComparison.Ordinal)));
+        Assert.IsTrue(
+            entries.OfType<JsonObject>()
+                .Any(item => string.Equals(item["manifest"]?["buildKitId"]?.GetValue<string>(), "shadow-face-starter", StringComparison.Ordinal)));
+        Assert.IsTrue(
+            entries.OfType<JsonObject>()
+                .Any(item => string.Equals(item["manifest"]?["buildKitId"]?.GetValue<string>(), "arcane-scout-starter", StringComparison.Ordinal)));
     }
 
     [TestMethod]
@@ -2159,6 +2257,9 @@ public class ApiIntegrationTests
 
         JsonObject response = await GetRequiredJsonObject(client, "/api/tools/translator/languages");
         Assert.IsGreaterThan(0, response["count"]?.GetValue<int>() ?? 0);
+        Assert.AreEqual("en-us", response["sourceCode"]?.GetValue<string>());
+        Assert.AreEqual("en-us", response["fallbackCode"]?.GetValue<string>());
+        Assert.IsTrue(response["requiresRestartOnChange"]?.GetValue<bool>() ?? false);
         Assert.IsTrue(response["languages"] is JsonArray);
     }
 
@@ -2570,6 +2671,11 @@ public class ApiIntegrationTests
         string workspaceId = importResponse["id"]?.GetValue<string>() ?? string.Empty;
         Assert.IsFalse(string.IsNullOrWhiteSpace(workspaceId));
         Assert.AreEqual("sr5", (importResponse["rulesetId"]?.GetValue<string>() ?? string.Empty).ToLowerInvariant());
+        Assert.IsFalse(string.IsNullOrWhiteSpace(importResponse["importReceiptId"]?.GetValue<string>()));
+        Assert.IsFalse(string.IsNullOrWhiteSpace(importResponse["importedAtUtc"]?.GetValue<string>()));
+        Assert.AreEqual("compatible", importResponse["portability"]?["compatibilityState"]?.GetValue<string>());
+        Assert.AreEqual("chummer.workspace.native-xml.v1", importResponse["portability"]?["formatId"]?.GetValue<string>());
+        StringAssert.Contains(importResponse["portability"]?["receiptSummary"]?.GetValue<string>() ?? string.Empty, "Portable import completed");
 
         JsonObject summary = await GetRequiredJsonObject(client, $"/api/workspaces/{workspaceId}/summary");
         Assert.AreEqual("Cerri", summary["name"]?.GetValue<string>());
@@ -2621,6 +2727,19 @@ public class ApiIntegrationTests
         string contentBase64 = downloadResponse["contentBase64"]?.GetValue<string>() ?? string.Empty;
         Assert.IsFalse(string.IsNullOrWhiteSpace(contentBase64));
         Assert.IsGreaterThan(0, Convert.FromBase64String(contentBase64).Length);
+
+        JsonObject exportResponse = await GetRequiredJsonObject(client, $"/api/workspaces/{workspaceId}/export");
+        Assert.AreEqual(workspaceId, exportResponse["id"]?.GetValue<string>());
+        Assert.AreEqual("Json", exportResponse["format"]?.GetValue<string>());
+        Assert.AreEqual("sr5", (exportResponse["rulesetId"]?.GetValue<string>() ?? string.Empty).ToLowerInvariant());
+        Assert.IsFalse(string.IsNullOrWhiteSpace(exportResponse["packageId"]?.GetValue<string>()));
+        Assert.IsFalse(string.IsNullOrWhiteSpace(exportResponse["exportedAtUtc"]?.GetValue<string>()));
+        Assert.AreEqual("chummer.portable-dossier.v1", exportResponse["portability"]?["formatId"]?.GetValue<string>());
+        Assert.AreEqual("compatible", exportResponse["portability"]?["compatibilityState"]?.GetValue<string>());
+        StringAssert.Contains(exportResponse["portability"]?["receiptSummary"]?.GetValue<string>() ?? string.Empty, "Portable export is ready");
+        string exportContentBase64 = exportResponse["contentBase64"]?.GetValue<string>() ?? string.Empty;
+        Assert.IsFalse(string.IsNullOrWhiteSpace(exportContentBase64));
+        Assert.IsGreaterThan(0, Convert.FromBase64String(exportContentBase64).Length);
     }
 
     [TestMethod]

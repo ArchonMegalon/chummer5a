@@ -37,6 +37,28 @@ public class DesktopDialogFactoryTests
         Assert.AreEqual("neo", DesktopDialogFieldValueParser.GetValue(dialog, "globalTheme"));
         Assert.AreEqual("de-de", DesktopDialogFieldValueParser.GetValue(dialog, "globalLanguage"));
         Assert.AreEqual("true", DesktopDialogFieldValueParser.GetValue(dialog, "globalCompactMode"));
+        StringAssert.Contains(dialog.Message, "restart");
+    }
+
+    [TestMethod]
+    public void CreateCommandDialog_translator_lists_shipping_locales()
+    {
+        DesktopDialogFactory factory = new();
+
+        DesktopDialogState dialog = factory.CreateCommandDialog(
+            "translator",
+            profile: null,
+            DesktopPreferenceState.Default,
+            activeSectionJson: null,
+            currentWorkspace: null,
+            rulesetId: RulesetDefaults.Sr5);
+
+        string[] expectedCodes = ["en-us", "de-de", "fr-fr", "ja-jp", "pt-br", "zh-cn"];
+        foreach (string code in expectedCodes)
+        {
+            Assert.IsTrue(dialog.Fields.Any(field => string.Equals(field.Value, code, StringComparison.OrdinalIgnoreCase)),
+                $"Expected translator preview to include shipping locale '{code}'.");
+        }
     }
 
     [TestMethod]
@@ -147,6 +169,28 @@ public class DesktopDialogFactoryTests
     }
 
     [TestMethod]
+    public void CreateCommandDialog_xml_editor_uses_active_section_payload_preview()
+    {
+        DesktopDialogFactory factory = new();
+        const string activeSectionJson = "<character><name>Runner</name></character>";
+
+        DesktopDialogState dialog = factory.CreateCommandDialog(
+            "xml_editor",
+            profile: null,
+            DesktopPreferenceState.Default,
+            activeSectionJson,
+            currentWorkspace: null,
+            rulesetId: "sr5");
+
+        Assert.AreEqual("dialog.xml_editor", dialog.Id);
+        Assert.AreEqual(activeSectionJson, DesktopDialogFieldValueParser.GetValue(dialog, "xmlEditorDialog"));
+        DesktopDialogField? xmlField = dialog.Fields.SingleOrDefault(field => string.Equals(field.Id, "xmlEditorDialog", StringComparison.Ordinal));
+        Assert.IsNotNull(xmlField);
+        Assert.IsTrue(xmlField!.IsMultiline);
+        Assert.IsNotNull(dialog.Actions.SingleOrDefault(action => string.Equals(action.Id, "apply", StringComparison.Ordinal)));
+    }
+
+    [TestMethod]
     public void CreateCommandDialog_switch_ruleset_uses_ruleset_selection_template()
     {
         DesktopDialogFactory factory = new();
@@ -225,7 +269,14 @@ public class DesktopDialogFactoryTests
                     MaximumGasBudget: new RulesetGasBudget(5_000, 10_000, 8_388_608),
                     ProviderId: "official.sr5.core/derive.stat",
                     PackId: "official.sr5.core")
-            ]);
+            ],
+            Promotion: new RuntimeInspectorPromotionProjection(
+                PublicationStatus: RuleProfilePublicationStatuses.Published,
+                Visibility: ArtifactVisibilityModes.Public,
+                UpdateChannel: RuleProfileUpdateChannels.Stable,
+                PromotionSummary: "Stable rule environment is published with public visibility and ready for governed reuse.",
+                RollbackSummary: "Rollback can re-pin sha256:sr5-runtime-fingerprint on workspace:runtime-preview while the next promotion is reviewed.",
+                LineageSummary: "Built-in core profile remains the baseline lineage anchor for this runtime."));
 
         DesktopDialogState dialog = factory.CreateCommandDialog(
             OverviewCommandPolicy.RuntimeInspectorCommandId,
@@ -235,6 +286,11 @@ public class DesktopDialogFactoryTests
             currentWorkspace: null,
             rulesetId: RulesetDefaults.Sr5,
             runtimeInspector: projection);
+
+        Assert.AreEqual("published / stable", DesktopDialogFieldValueParser.GetValue(dialog, "runtimePromotionStatus"));
+        Assert.AreEqual("public", DesktopDialogFieldValueParser.GetValue(dialog, "runtimePromotionVisibility"));
+        StringAssert.Contains(DesktopDialogFieldValueParser.GetValue(dialog, "runtimeRollbackSummary"), "Rollback can re-pin sha256:sr5-runtime-fingerprint");
+        StringAssert.Contains(DesktopDialogFieldValueParser.GetValue(dialog, "runtimeLineageSummary"), "baseline lineage anchor");
 
         Assert.AreEqual("dialog.runtime_inspector", dialog.Id);
         Assert.AreEqual("official.sr5.core", DesktopDialogFieldValueParser.GetValue(dialog, "runtimeProfileId"));

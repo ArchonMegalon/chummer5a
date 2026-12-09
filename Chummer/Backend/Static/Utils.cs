@@ -86,7 +86,9 @@ namespace Chummer
 
         public static JoinableTaskContext CreateSynchronizationContext()
         {
-            if (!Program.IsMainThread)
+            // MSTest initializes Program before entering the STA class fixture.
+            // Its thread-static main-thread flag belongs to that earlier thread.
+            if (!Program.IsMainThread && !IsUnitTest)
                 throw new InvalidOperationException("Cannot call CreateSynchronizationContext outside of the main thread.");
             if (Thread.CurrentThread.GetApartmentState() != ApartmentState.STA)
                 throw new InvalidOperationException("Should not call CreateSynchronizationContext on a non-STA thread.");

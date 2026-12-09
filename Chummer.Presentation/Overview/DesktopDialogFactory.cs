@@ -1,4 +1,5 @@
 using Chummer.Contracts.Characters;
+using Chummer.Contracts.Api;
 using Chummer.Contracts.Content;
 using Chummer.Contracts.Rulesets;
 using Chummer.Contracts.Workspaces;
@@ -83,11 +84,11 @@ public sealed class DesktopDialogFactory : IDesktopDialogFactory
             "global_settings" => new DesktopDialogState(
                 "dialog.global_settings",
                 "Global Settings",
-                null,
+                "Desktop language changes apply after restart. Supported shipping locales: en-us, de-de, fr-fr, ja-jp, pt-br, zh-cn.",
                 [
                     new DesktopDialogField("globalUiScale", "UI Scale (%)", preferences.UiScalePercent.ToString(), "100", InputType: "number"),
                     new DesktopDialogField("globalTheme", "Theme", preferences.Theme, "classic"),
-                    new DesktopDialogField("globalLanguage", "Language", preferences.Language, "en-us"),
+                    new DesktopDialogField("globalLanguage", "Language", preferences.Language, TranslatorLanguageCatalog.FallbackCode),
                     new DesktopDialogField("globalCompactMode", "Compact Mode", preferences.CompactMode ? "true" : "false", "false", InputType: "checkbox")
                 ],
                 [
@@ -122,13 +123,8 @@ public sealed class DesktopDialogFactory : IDesktopDialogFactory
             "translator" => new DesktopDialogState(
                 "dialog.translator",
                 "Translator",
-                "Language catalog preview.",
-                [
-                    new DesktopDialogField("translatorSearch", "Language Search", string.Empty, "filter languages"),
-                    new DesktopDialogField("lang1", "English", "en-us", "en-us", IsReadOnly: true),
-                    new DesktopDialogField("lang2", "Deutsch", "de-de", "de-de", IsReadOnly: true),
-                    new DesktopDialogField("lang3", "Francais", "fr-fr", "fr-fr", IsReadOnly: true)
-                ],
+                "Shipping language catalog preview. Desktop language changes apply after restart and unsupported values fall back to English.",
+                CreateTranslatorPreviewFields(),
                 [new DesktopDialogAction("close", "Close", true)]),
             "xml_editor" => new DesktopDialogState(
                 "dialog.xml_editor",
@@ -269,6 +265,28 @@ public sealed class DesktopDialogFactory : IDesktopDialogFactory
         };
     }
 
+    private static IReadOnlyList<DesktopDialogField> CreateTranslatorPreviewFields()
+    {
+        List<DesktopDialogField> fields =
+        [
+            new DesktopDialogField("translatorSearch", "Language Search", string.Empty, "filter languages")
+        ];
+
+        int index = 1;
+        foreach (TranslatorShippingLanguage language in TranslatorLanguageCatalog.ShippingLanguages)
+        {
+            fields.Add(new DesktopDialogField(
+                $"lang{index}",
+                language.Name,
+                language.Code,
+                language.Code,
+                IsReadOnly: true));
+            index += 1;
+        }
+
+        return fields;
+    }
+
     private static DesktopDialogState CreateRuntimeInspectorDialog(RuntimeInspectorProjection projection)
     {
         string contentBundles = projection.RuntimeLock.ContentBundles.Count == 0
@@ -301,29 +319,39 @@ public sealed class DesktopDialogFactory : IDesktopDialogFactory
         string installTarget = string.IsNullOrWhiteSpace(projection.Install.InstalledTargetKind)
             ? "(none)"
             : $"{projection.Install.InstalledTargetKind}:{projection.Install.InstalledTargetId ?? string.Empty}".TrimEnd(':');
+        List<DesktopDialogField> fields =
+        [
+            new DesktopDialogField("runtimeProfileId", "Profile", projection.TargetId, projection.TargetId, IsReadOnly: true),
+            new DesktopDialogField("runtimeProfileSource", "Profile Source", projection.ProfileSourceKind, projection.ProfileSourceKind, IsReadOnly: true),
+            new DesktopDialogField("runtimeTargetKind", "Target Kind", projection.TargetKind, projection.TargetKind, IsReadOnly: true),
+            new DesktopDialogField("runtimeRulesetId", "Ruleset", projection.RuntimeLock.RulesetId, projection.RuntimeLock.RulesetId, IsReadOnly: true),
+            new DesktopDialogField("runtimeEngineApi", "Engine API", projection.RuntimeLock.EngineApiVersion, projection.RuntimeLock.EngineApiVersion, IsReadOnly: true),
+            new DesktopDialogField("runtimeFingerprint", "Fingerprint", projection.RuntimeLock.RuntimeFingerprint, projection.RuntimeLock.RuntimeFingerprint, IsReadOnly: true),
+            new DesktopDialogField("runtimeInstallState", "Install State", projection.Install.State, projection.Install.State, IsReadOnly: true),
+            new DesktopDialogField("runtimeInstallTarget", "Install Target", installTarget, installTarget, IsReadOnly: true),
+            new DesktopDialogField("runtimeContentBundles", "Content Bundles", contentBundles, contentBundles, IsReadOnly: true, IsMultiline: true),
+            new DesktopDialogField("runtimeRulePacks", "RulePacks", rulePacks, rulePacks, IsReadOnly: true, IsMultiline: true),
+            new DesktopDialogField("runtimeProviderBindings", "Provider Bindings", providerBindings, providerBindings, IsReadOnly: true, IsMultiline: true),
+            new DesktopDialogField("runtimeCapabilities", "Capabilities", capabilities, capabilities, IsReadOnly: true, IsMultiline: true),
+            new DesktopDialogField("runtimeCompatibility", "Compatibility", compatibility, compatibility, IsReadOnly: true, IsMultiline: true),
+            new DesktopDialogField("runtimeWarnings", "Warnings", warnings, warnings, IsReadOnly: true, IsMultiline: true),
+            new DesktopDialogField("runtimeMigrationPreview", "Migration Preview", migrationPreview, migrationPreview, IsReadOnly: true, IsMultiline: true)
+        ];
+
+        if (projection.Promotion is not null)
+        {
+            fields.Add(new DesktopDialogField("runtimePromotionStatus", "Promotion", $"{projection.Promotion.PublicationStatus} / {projection.Promotion.UpdateChannel}", $"{projection.Promotion.PublicationStatus} / {projection.Promotion.UpdateChannel}", IsReadOnly: true));
+            fields.Add(new DesktopDialogField("runtimePromotionVisibility", "Promotion Visibility", projection.Promotion.Visibility, projection.Promotion.Visibility, IsReadOnly: true));
+            fields.Add(new DesktopDialogField("runtimePromotionSummary", "Promotion Summary", projection.Promotion.PromotionSummary, projection.Promotion.PromotionSummary, IsReadOnly: true, IsMultiline: true));
+            fields.Add(new DesktopDialogField("runtimeRollbackSummary", "Rollback Summary", projection.Promotion.RollbackSummary, projection.Promotion.RollbackSummary, IsReadOnly: true, IsMultiline: true));
+            fields.Add(new DesktopDialogField("runtimeLineageSummary", "Lineage", projection.Promotion.LineageSummary, projection.Promotion.LineageSummary, IsReadOnly: true, IsMultiline: true));
+        }
 
         return new DesktopDialogState(
             Id: "dialog.runtime_inspector",
             Title: "Runtime Inspector",
             Message: $"Inspect resolved runtime for '{projection.TargetId}'.",
-            Fields:
-            [
-                new DesktopDialogField("runtimeProfileId", "Profile", projection.TargetId, projection.TargetId, IsReadOnly: true),
-                new DesktopDialogField("runtimeProfileSource", "Profile Source", projection.ProfileSourceKind, projection.ProfileSourceKind, IsReadOnly: true),
-                new DesktopDialogField("runtimeTargetKind", "Target Kind", projection.TargetKind, projection.TargetKind, IsReadOnly: true),
-                new DesktopDialogField("runtimeRulesetId", "Ruleset", projection.RuntimeLock.RulesetId, projection.RuntimeLock.RulesetId, IsReadOnly: true),
-                new DesktopDialogField("runtimeEngineApi", "Engine API", projection.RuntimeLock.EngineApiVersion, projection.RuntimeLock.EngineApiVersion, IsReadOnly: true),
-                new DesktopDialogField("runtimeFingerprint", "Fingerprint", projection.RuntimeLock.RuntimeFingerprint, projection.RuntimeLock.RuntimeFingerprint, IsReadOnly: true),
-                new DesktopDialogField("runtimeInstallState", "Install State", projection.Install.State, projection.Install.State, IsReadOnly: true),
-                new DesktopDialogField("runtimeInstallTarget", "Install Target", installTarget, installTarget, IsReadOnly: true),
-                new DesktopDialogField("runtimeContentBundles", "Content Bundles", contentBundles, contentBundles, IsReadOnly: true, IsMultiline: true),
-                new DesktopDialogField("runtimeRulePacks", "RulePacks", rulePacks, rulePacks, IsReadOnly: true, IsMultiline: true),
-                new DesktopDialogField("runtimeProviderBindings", "Provider Bindings", providerBindings, providerBindings, IsReadOnly: true, IsMultiline: true),
-                new DesktopDialogField("runtimeCapabilities", "Capabilities", capabilities, capabilities, IsReadOnly: true, IsMultiline: true),
-                new DesktopDialogField("runtimeCompatibility", "Compatibility", compatibility, compatibility, IsReadOnly: true, IsMultiline: true),
-                new DesktopDialogField("runtimeWarnings", "Warnings", warnings, warnings, IsReadOnly: true, IsMultiline: true),
-                new DesktopDialogField("runtimeMigrationPreview", "Migration Preview", migrationPreview, migrationPreview, IsReadOnly: true, IsMultiline: true)
-            ],
+            Fields: fields,
             Actions:
             [
                 new DesktopDialogAction("close", "Close", true)

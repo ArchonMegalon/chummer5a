@@ -1,6 +1,20 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0
 WORKDIR /src
 
+# The import-route proof test invokes Python and reads exact Git objects.
+# Fetch only public, pinned source; never copy a developer's Git configuration.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends git python3 \
+    && rm -rf /var/lib/apt/lists/*
+RUN git init --bare /proof-sources/chummer6-ui \
+    && git -C /proof-sources/chummer6-ui fetch --depth 1 \
+       https://github.com/ArchonMegalon/chummer6-ui.git d7449ec0476c68c1ac6863350f1d4585ab0eecf3 \
+    && git init --bare /proof-sources/chummer6-core \
+    && git -C /proof-sources/chummer6-core fetch --depth 1 \
+       https://github.com/ArchonMegalon/chummer6-core.git 7560c65ee968a3c9eb650255f236524bf7d65144
+ENV CHUMMER_PRESENTATION_PROOF_ROOT=/proof-sources/chummer6-ui \
+    CHUMMER_CORE_PROOF_ROOT=/proof-sources/chummer6-core
+
 COPY global.json ./
 COPY Chummer.sln ./
 COPY Chummer.Core/Chummer.Core.csproj Chummer.Core/
@@ -54,6 +68,13 @@ COPY README.md ./
 COPY docker-compose.yml ./
 COPY Chummer.Web/ Chummer.Web/
 COPY Chummer/ Chummer/
+# Copy only the archived-Hub source files exercised by security compliance
+# tests. The archived project is not restored, built, or copied wholesale.
+COPY ChummerHub/ChummerHub.csproj ChummerHub/
+COPY ChummerHub/Dockerfile ChummerHub/
+COPY ChummerHub/README.md ChummerHub/
+COPY ChummerHub/.dockerignore ChummerHub/
+COPY ChummerHub/Services/GoogleDrive/DriveHandler.cs ChummerHub/Services/GoogleDrive/
 COPY docs/ docs/
 COPY scripts/ scripts/
 COPY .github/PULL_REQUEST_TEMPLATE.md .github/

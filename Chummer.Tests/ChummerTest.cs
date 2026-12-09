@@ -61,7 +61,7 @@ namespace Chummer.Tests
         public static Character[] Characters { get; }
     }
 
-    [TestClass]
+    [STATestClass]
     public class ChummerTest
     {
         [AssemblyInitialize]
@@ -69,7 +69,36 @@ namespace Chummer.Tests
         {
             Utils.IsUnitTest = true;
             Utils.IsUnitTestForUI = false;
+        }
+
+        [ClassInitialize]
+        public static void InitializeUiFixture(TestContext context)
+        {
             Utils.CreateSynchronizationContext();
+        }
+
+        [TestMethod]
+        public void Test00_SynchronizationContextStillRejectsMtaThread()
+        {
+            Exception initializationError = null;
+            Thread thread = new Thread(() =>
+            {
+                try
+                {
+                    Utils.CreateSynchronizationContext();
+                }
+                catch (Exception ex)
+                {
+                    initializationError = ex;
+                }
+            }) { IsBackground = true };
+            thread.SetApartmentState(ApartmentState.MTA);
+            thread.Start();
+
+            Assert.IsTrue(thread.Join(TimeSpan.FromSeconds(10)), "Context initialization did not finish.");
+            Assert.IsNotNull(initializationError);
+            Assert.IsInstanceOfType<InvalidOperationException>(initializationError);
+            StringAssert.Contains(initializationError.Message, "non-STA thread");
         }
 
         private static IEnumerable<Character> GetTestCharacters(CancellationToken token = default)

@@ -611,7 +611,7 @@ public class MigrationComplianceTests
         StringAssert.Contains(defaultRuntimeInspectorServiceText, "public sealed class DefaultRuntimeInspectorService : IRuntimeInspectorService");
         StringAssert.Contains(defaultRuntimeInspectorServiceText, "IRuleProfileRegistryService");
         StringAssert.Contains(defaultRuntimeInspectorServiceText, "IRulePackRegistryService");
-        StringAssert.Contains(defaultRuntimeInspectorServiceText, "profile.Install");
+        StringAssert.Contains(defaultRuntimeInspectorServiceText, "RuntimeInspectorPromotionNarrator.BuildPromotion");
         StringAssert.Contains(serviceRegistrationText, "AddSingleton<IRuntimeInspectorService, DefaultRuntimeInspectorService>()");
         StringAssert.Contains(readmeText, "/api/runtime/profiles/{profileId}");
     }
@@ -840,7 +840,9 @@ public class MigrationComplianceTests
         StringAssert.Contains(hubInstallPreviewServiceText, "HubProjectInstallPreviewStates.Deferred");
         StringAssert.Contains(hubInstallPreviewServiceText, "entry.Install.State");
         StringAssert.Contains(hubInstallPreviewServiceText, "HubProjectInstallPreviewDiagnosticKinds.InstallState");
+        StringAssert.Contains(hubInstallPreviewServiceText, "BuildKitCompatibilityReceiptBuilder.Create");
         StringAssert.Contains(hubInstallPreviewContractsText, "public sealed record HubProjectInstallPreviewReceipt");
+        StringAssert.Contains(hubInstallPreviewContractsText, "RuntimeInspectorPromotionProjection? Promotion = null");
         StringAssert.Contains(serviceRegistrationText, "AddSingleton<IHubInstallPreviewService, DefaultHubInstallPreviewService>()");
         StringAssert.Contains(readmeText, "/api/hub/projects/*/install-preview");
     }
@@ -1917,10 +1919,13 @@ public class MigrationComplianceTests
         StringAssert.Contains(buildKitApplicationContractsText, "public sealed record BuildKitAppliedAction");
         StringAssert.Contains(buildKitApplicationContractsText, "public sealed record BuildKitValidationReceipt");
         StringAssert.Contains(buildKitApplicationContractsText, "public sealed record BuildKitApplicationReceipt");
+        StringAssert.Contains(buildKitApplicationContractsText, "public sealed record BuildKitRuntimeRequirementReceipt");
+        StringAssert.Contains(buildKitApplicationContractsText, "public sealed record BuildKitCompatibilityReceipt");
         StringAssert.Contains(buildKitApplicationContractsText, "RuntimeFingerprintMismatch");
         StringAssert.Contains(buildKitApplicationContractsText, "PromptRequired");
         StringAssert.Contains(buildKitApplicationContractsText, "PartiallyApplied");
         StringAssert.Contains(buildKitApplicationContractsText, "CharacterVersionReference? ResultingCharacterVersion = null");
+        StringAssert.Contains(buildKitApplicationContractsText, "string NextSafeActionSummary");
     }
 
     [TestMethod]
@@ -1983,6 +1988,7 @@ public class MigrationComplianceTests
         StringAssert.Contains(ruleProfileApplicationContractsText, "public sealed record RuleProfilePreviewItem");
         StringAssert.Contains(ruleProfileApplicationContractsText, "public sealed record RuleProfilePreviewReceipt");
         StringAssert.Contains(ruleProfileApplicationContractsText, "public sealed record RuleProfileApplyReceipt");
+        StringAssert.Contains(ruleProfileApplicationContractsText, "RuntimeInspectorPromotionProjection? Promotion = null");
         StringAssert.Contains(ruleProfileApplicationContractsText, "RuntimeLockInstallReceipt? InstallReceipt = null");
         StringAssert.Contains(ruleProfileApplicationContractsText, "string? DeferredReason = null");
     }
@@ -2044,6 +2050,10 @@ public class MigrationComplianceTests
         StringAssert.Contains(hubInstallPreviewContractsText, "RuleProfileApplyTarget Target");
         StringAssert.Contains(hubInstallPreviewContractsText, "string? RuntimeFingerprint");
         StringAssert.Contains(hubInstallPreviewContractsText, "string? DeferredReason = null");
+        StringAssert.Contains(hubInstallPreviewContractsText, "string? RuntimeCompatibilitySummary = null");
+        StringAssert.Contains(hubInstallPreviewContractsText, "string? CampaignReturnSummary = null");
+        StringAssert.Contains(hubInstallPreviewContractsText, "string? SupportClosureSummary = null");
+        StringAssert.Contains(hubInstallPreviewContractsText, "RuntimeInspectorPromotionProjection? Promotion = null");
     }
 
     [TestMethod]
@@ -2063,6 +2073,8 @@ public class MigrationComplianceTests
         StringAssert.Contains(hubCompatibilityContractsText, "InstallState");
         StringAssert.Contains(hubCompatibilityContractsText, "SessionRuntime");
         StringAssert.Contains(hubCompatibilityContractsText, "HostedPublic");
+        StringAssert.Contains(hubCompatibilityContractsText, "CampaignReturn");
+        StringAssert.Contains(hubCompatibilityContractsText, "SupportClosure");
     }
 
     [TestMethod]
@@ -2311,6 +2323,7 @@ public class MigrationComplianceTests
         StringAssert.Contains(runtimeInspectorContractsText, "public sealed record RuntimeInspectorCapabilityDescriptorProjection");
         StringAssert.Contains(runtimeInspectorContractsText, "public sealed record RuntimeInspectorWarning");
         StringAssert.Contains(runtimeInspectorContractsText, "public sealed record RuntimeMigrationPreviewItem");
+        StringAssert.Contains(runtimeInspectorContractsText, "public sealed record RuntimeInspectorPromotionProjection");
         StringAssert.Contains(runtimeInspectorContractsText, "public sealed record RuntimeInspectorProjection");
         StringAssert.Contains(runtimeInspectorContractsText, "runtime-lock");
         StringAssert.Contains(runtimeInspectorContractsText, "provider-rebound");
@@ -2318,6 +2331,7 @@ public class MigrationComplianceTests
         StringAssert.Contains(runtimeInspectorContractsText, "ArtifactInstallState Install");
         StringAssert.Contains(runtimeInspectorContractsText, "IReadOnlyList<RuntimeLockCompatibilityDiagnostic> CompatibilityDiagnostics");
         StringAssert.Contains(runtimeInspectorContractsText, "IReadOnlyList<RuntimeInspectorCapabilityDescriptorProjection>? CapabilityDescriptors = null");
+        StringAssert.Contains(runtimeInspectorContractsText, "RuntimeInspectorPromotionProjection? Promotion = null");
         StringAssert.Contains(runtimeInspectorContractsText, "string SourceKind = RegistryEntrySourceKinds.PersistedManifest");
         StringAssert.Contains(runtimeInspectorContractsText, "string ProfileSourceKind = RegistryEntrySourceKinds.PersistedManifest");
         Assert.IsFalse(runtimeInspectorContractsText.Contains("Avalonia", StringComparison.Ordinal));
@@ -2624,10 +2638,12 @@ public class MigrationComplianceTests
         StringAssert.Contains(portalProgramText, "app.MapGet(\"/what-is-chummer\"");
         StringAssert.Contains(portalProgramText, "app.MapGet(\"/participate\"");
         StringAssert.Contains(portalProgramText, "app.MapGet(\"/api/public/landing\"");
-        StringAssert.Contains(portalLandingRendererText, "Shadowrun rules truth, with receipts.");
+        StringAssert.Contains(portalLandingRendererText, "RenderHero(surface)");
         StringAssert.Contains(portalLandingRendererText, "What changes when you sign in");
         StringAssert.Contains(portalLandingRendererText, "How participation works");
-        StringAssert.Contains(portalLandingRendererText, "Generated from the canonical landing manifest");
+        StringAssert.Contains(portalLandingRendererText, "surface.FooterGeneratedNote");
+        StringAssert.Contains(portalLandingServiceText, "Shadowrun rules truth, with receipts.");
+        StringAssert.Contains(portalLandingServiceText, "Generated from the canonical landing manifest");
         StringAssert.Contains(portalLandingServiceText, "PUBLIC_LANDING_MANIFEST.yaml");
         StringAssert.Contains(portalLandingServiceText, "PUBLIC_FEATURE_REGISTRY.yaml");
         StringAssert.Contains(portalLandingServiceText, "DefaultManifestYaml");
@@ -2989,6 +3005,8 @@ public class MigrationComplianceTests
         string portalScriptText = File.ReadAllText(portalScriptPath);
         string portalPlaywrightPath = FindPath("scripts", "e2e-portal.cjs");
         string portalPlaywrightText = File.ReadAllText(portalPlaywrightPath);
+        string composePath = FindPath("docker-compose.yml");
+        string composeText = File.ReadAllText(composePath);
 
         StringAssert.Contains(portalScriptText, "CHUMMER_E2E_PLAYWRIGHT_SOFT_FAIL");
         StringAssert.Contains(portalScriptText, "skipping portal e2e: docker daemon permission denied in this environment.");
@@ -2999,18 +3017,21 @@ public class MigrationComplianceTests
         StringAssert.Contains(portalScriptText, "docker compose \"${compose_args[@]}\" --profile test --profile portal run --build --rm chummer-playwright-portal");
         StringAssert.Contains(portalPlaywrightText, "requiredLandingLinks");
         StringAssert.Contains(portalPlaywrightText, "requiredLandingLinks.every(link => text.includes(link))");
-        StringAssert.Contains(portalPlaywrightText, "'/blazor/'");
-        StringAssert.Contains(portalPlaywrightText, "'/hub/'");
-        StringAssert.Contains(portalPlaywrightText, "'/session/'");
-        StringAssert.Contains(portalPlaywrightText, "'/avalonia/'");
-        StringAssert.Contains(portalPlaywrightText, "'/downloads/'");
-        StringAssert.Contains(portalPlaywrightText, "'/docs/'");
-        StringAssert.Contains(portalPlaywrightText, "'/api/health'");
-        StringAssert.Contains(portalPlaywrightText, "http://chummer-portal:8080/api/ai/status");
-        StringAssert.Contains(portalPlaywrightText, "http://chummer-portal:8080/hub/health");
-        StringAssert.Contains(portalPlaywrightText, "http://chummer-portal:8080/session/health");
-        StringAssert.Contains(portalPlaywrightText, "No published desktop builds yet");
+        StringAssert.Contains(portalPlaywrightText, "verifyProxies");
+        StringAssert.Contains(portalPlaywrightText, "`${baseUrl}/blazor/health`");
+        StringAssert.Contains(portalPlaywrightText, "`${baseUrl}/hub/health`");
+        StringAssert.Contains(portalPlaywrightText, "`${baseUrl}/session/health`");
+        StringAssert.Contains(portalPlaywrightText, "`${baseUrl}/avalonia/health`");
+        StringAssert.Contains(portalPlaywrightText, "`${baseUrl}/downloads/`");
+        StringAssert.Contains(portalPlaywrightText, "`${baseUrl}/docs/`");
+        StringAssert.Contains(portalPlaywrightText, "`${baseUrl}/api/health`");
+        StringAssert.Contains(portalPlaywrightText, "`${baseUrl}/api/ai/status`");
+        StringAssert.Contains(portalPlaywrightText, "`${baseUrl}/hub/health`");
+        StringAssert.Contains(portalPlaywrightText, "`${baseUrl}/session/health`");
+        StringAssert.Contains(portalPlaywrightText, "Desktop Downloads");
         StringAssert.Contains(portalPlaywrightText, "fallback-link");
+        StringAssert.Contains(composeText, "PORTAL_BASE_URL: \"http://chummer-portal:8080\"");
+        StringAssert.Contains(composeText, "PORTAL_VERIFY_PROXIES: \"1\"");
     }
 
     [TestMethod]
@@ -3185,7 +3206,7 @@ public class MigrationComplianceTests
         StringAssert.Contains(portalProgramText, "return Results.NotFound(new");
         StringAssert.Contains(portalDownloadsServiceText, "DiscoverLocalArtifacts");
         StringAssert.Contains(portalDownloadsServiceText, "LocalArtifactPattern");
-        StringAssert.Contains(portalDownloadsServiceText, "chummer-(?<app>avalonia|blazor-desktop)-(?<rid>[^.]+)\\.(?<ext>zip|tar\\.gz)");
+        StringAssert.Contains(portalDownloadsServiceText, "chummer-(?<app>avalonia|blazor-desktop)-(?<rid>.+?)(?:-(?<flavor>installer|portable))?\\.(?<ext>zip|tar\\.gz|exe|deb|dmg)");
         StringAssert.Contains(portalDownloadsServiceText, "\"osx-x64\" => \"macOS x64\"");
         StringAssert.Contains(portalDownloadsServiceText, "if (parsedManifest is not null && parsedManifest.Downloads.Count > 0)");
         StringAssert.Contains(portalDownloadsServiceText, "return new DownloadReleaseManifest(");
@@ -3195,6 +3216,11 @@ public class MigrationComplianceTests
         StringAssert.Contains(portalDownloadsServiceText, "Status = ResolveManifestStatus");
         StringAssert.Contains(portalDownloadsServiceText, "Message = BuildManifestMessage");
         StringAssert.Contains(portalDownloadsServiceText, "Url: $\"/downloads/{relativePath}\"");
+        StringAssert.Contains(portalDownloadsServiceText, "Flavor: flavor");
+        StringAssert.Contains(portalDownloadsServiceText, "Head: ResolveHead(app)");
+        StringAssert.Contains(portalDownloadsServiceText, "Recommended: string.Equals(app, \"avalonia\"");
+        StringAssert.Contains(portalDownloadsServiceText, "CHUMMER_MACOS_PUBLIC_SHELF_ENABLED");
+        StringAssert.Contains(portalDownloadsServiceText, "if (!IsPublicShelfArtifact(rid))");
     }
 
     [TestMethod]
@@ -3230,7 +3256,7 @@ public class MigrationComplianceTests
     public void Desktop_download_matrix_includes_avalonia_and_blazor_desktop_artifacts()
     {
         string workflowPath = FindPath(".github", "workflows", "desktop-downloads-matrix.yml");
-        string workflowText = File.ReadAllText(workflowPath);
+        string workflowText = File.ReadAllText(workflowPath).ReplaceLineEndings("\n");
         string manifestScriptPath = FindPath("scripts", "generate-releases-manifest.sh");
         string manifestScriptText = File.ReadAllText(manifestScriptPath);
         string verifyScriptPath = FindPath("scripts", "verify-releases-manifest.sh");
@@ -3262,6 +3288,14 @@ public class MigrationComplianceTests
         StringAssert.Contains(workflowText, "CHUMMER_PORTAL_DOWNLOADS_REQUIRE_PUBLISHED_VERSION");
         StringAssert.Contains(workflowText, "CHUMMER_PORTAL_DOWNLOADS_S3_URI");
         StringAssert.Contains(workflowText, "CHUMMER_PORTAL_DOWNLOADS_AWS_ACCESS_KEY_ID");
+        StringAssert.Contains(workflowText, "CHUMMER_MACOS_PUBLIC_SHELF_ENABLED");
+        StringAssert.Contains(workflowText, "portable_name: Chummer.Avalonia.exe");
+        StringAssert.Contains(workflowText, "portable_name: Chummer.Blazor.Desktop.exe");
+        StringAssert.Contains(workflowText, "chummer-${{ matrix.app }}-${{ matrix.rid }}-portable.exe");
+        StringAssert.Contains(workflowText, "Package installer image (macOS)");
+        StringAssert.Contains(workflowText, "hdiutil create");
+        StringAssert.Contains(workflowText, "dist/chummer-${{ matrix.app }}-${{ matrix.rid }}-installer.dmg");
+        StringAssert.Contains(workflowText, "dist/chummer-${{ matrix.app }}-${{ matrix.rid }}*");
         StringAssert.Contains(workflowText, "Validate live verify URL");
         StringAssert.Contains(workflowText, "Set CHUMMER_PORTAL_DOWNLOADS_VERIFY_URL to verify the live portal manifest after deployment.");
         StringAssert.Contains(workflowText, "Verify deployed manifest has artifacts");
@@ -3272,15 +3306,53 @@ public class MigrationComplianceTests
             "Live portal manifest verification should be mandatory when deployment is enabled.");
         StringAssert.Contains(workflowText, "scripts/verify-releases-manifest.sh");
 
-        StringAssert.Contains(manifestScriptText, "chummer-(?P<app>avalonia|blazor-desktop)-(?P<rid>[^.]+)\\.(?P<ext>zip|tar\\.gz)");
+        StringAssert.Contains(manifestScriptText, "chummer-(?P<app>avalonia|blazor-desktop)-(?P<rid>.+?)(?:-(?P<flavor>installer|portable))?\\.(?P<ext>zip|tar\\.gz|exe|deb|dmg)");
         StringAssert.Contains(manifestScriptText, "\"osx-x64\": \"macOS x64\"");
-        StringAssert.Contains(manifestScriptText, "\"id\": f\"{app}-{rid}\"");
+        StringAssert.Contains(manifestScriptText, "\"id\": f\"{app}-{rid}-{flavor}\"");
         StringAssert.Contains(manifestScriptText, "\"url\": f\"/downloads/files/{artifact.name}\"");
+        StringAssert.Contains(manifestScriptText, "\"flavor\": flavor");
+        StringAssert.Contains(manifestScriptText, "\"head\": resolve_head(app)");
+        StringAssert.Contains(manifestScriptText, "CHUMMER_MACOS_PUBLIC_SHELF_ENABLED");
+        StringAssert.Contains(manifestScriptText, "STARTUP_SMOKE_DIR");
+        StringAssert.Contains(manifestScriptText, "has_startup_smoke_proof");
+        StringAssert.Contains(manifestScriptText, "if not is_public_shelf_artifact(rid):");
         StringAssert.Contains(verifyScriptText, "CHUMMER_PORTAL_DOWNLOADS_REQUIRE_PUBLISHED_VERSION");
         StringAssert.Contains(verifyScriptText, "CHUMMER_PORTAL_DOWNLOADS_VERIFY_LINKS");
         StringAssert.Contains(verifyScriptText, "failed artifact verification");
         StringAssert.Contains(verifyScriptText, "Verified artifact links/files");
         StringAssert.Contains(verifyScriptText, "version.lower() == \"unpublished\"");
+    }
+
+    [TestMethod]
+    public void Desktop_localization_targets_match_shipping_language_corpus()
+    {
+        string workflowPath = FindPath(".github", "workflows", "desktop-downloads-matrix.yml");
+        string workflowText = File.ReadAllText(workflowPath);
+        string catalogPath = FindPath("Chummer.Contracts", "Api", "TranslatorLanguageCatalog.cs");
+        string catalogText = File.ReadAllText(catalogPath);
+        string langDirectory = FindDirectory("Chummer", "lang");
+        string[] shippingLocales = ["en-us", "de-de", "fr-fr", "ja-jp", "pt-br", "zh-cn"];
+
+        StringAssert.Contains(catalogText, "public const string SourceCode = \"en-us\"");
+        StringAssert.Contains(catalogText, "public const string FallbackCode = SourceCode");
+        StringAssert.Contains(workflowText, "Verify desktop delivery contracts");
+        StringAssert.Contains(workflowText, "Desktop_localization_targets_match_shipping_language_corpus");
+        StringAssert.Contains(workflowText, "ToolCatalogServiceTests");
+
+        foreach (string locale in shippingLocales)
+        {
+            StringAssert.Contains(catalogText, $"\"{locale}\"");
+            Assert.IsTrue(
+                File.Exists(Path.Combine(langDirectory, $"{locale}.xml")),
+                $"Missing desktop UI localization file for '{locale}'.");
+        }
+
+        foreach (string locale in shippingLocales.Where(static code => !string.Equals(code, "en-us", StringComparison.Ordinal)))
+        {
+            Assert.IsTrue(
+                File.Exists(Path.Combine(langDirectory, $"{locale}_data.xml")),
+                $"Missing desktop data localization file for '{locale}'.");
+        }
     }
 
     [TestMethod]
@@ -4294,13 +4366,13 @@ public class MigrationComplianceTests
         StringAssert.Contains(publisherText, "CHUMMER_PORTAL_DOWNLOADS_DEPLOY_ENABLED");
         StringAssert.Contains(publisherText, "Deployment mode requires CHUMMER_PORTAL_DOWNLOADS_VERIFY_URL");
         StringAssert.Contains(publisherText, "CHUMMER_PORTAL_DOWNLOADS_VERIFY_LINKS");
-        StringAssert.Contains(publisherText, "Published ${#artifacts[@]} desktop artifact(s)");
+        StringAssert.Contains(publisherText, "Published ${#artifacts[@]} public desktop artifact(s)");
         StringAssert.Contains(s3PublisherText, "CHUMMER_PORTAL_DOWNLOADS_S3_URI");
         StringAssert.Contains(s3PublisherText, "CHUMMER_PORTAL_DOWNLOADS_VERIFY_URL");
         StringAssert.Contains(s3PublisherText, "CHUMMER_PORTAL_DOWNLOADS_VERIFY_LINKS");
         StringAssert.Contains(s3PublisherText, "aws s3 cp");
         StringAssert.Contains(s3PublisherText, "verify-releases-manifest.sh");
-        StringAssert.Contains(s3PublisherText, "Published ${artifact_count} desktop artifact(s) to object storage target");
+        StringAssert.Contains(s3PublisherText, "Published ${artifact_count} public desktop artifact(s) to object storage target");
 
         string verifierPath = FindPath("scripts", "verify-releases-manifest.sh");
         string verifierText = File.ReadAllText(verifierPath);
@@ -4391,9 +4463,82 @@ public class MigrationComplianceTests
         StringAssert.Contains(dockerfileText, "COPY README.md ./");
         StringAssert.Contains(dockerfileText, "COPY docs/ docs/");
         Assert.IsFalse(dockerfileText.Contains("COPY ChummerHub/ ChummerHub/", StringComparison.Ordinal));
+        StringAssert.Contains(dockerfileText, "COPY ChummerHub/ChummerHub.csproj ChummerHub/");
+        StringAssert.Contains(dockerfileText, "COPY ChummerHub/Dockerfile ChummerHub/");
+        StringAssert.Contains(dockerfileText, "COPY ChummerHub/README.md ChummerHub/");
+        StringAssert.Contains(dockerfileText, "COPY ChummerHub/.dockerignore ChummerHub/");
+        StringAssert.Contains(
+            dockerfileText,
+            "COPY ChummerHub/Services/GoogleDrive/DriveHandler.cs ChummerHub/Services/GoogleDrive/");
         StringAssert.Contains(dockerfileText, "COPY .github/PULL_REQUEST_TEMPLATE.md .github/");
         StringAssert.Contains(dockerfileText, "COPY Docker/Amends/ Docker/Amends/");
         StringAssert.Contains(dockerfileText, "COPY Docker/Downloads/ Docker/Downloads/");
+    }
+
+    [TestMethod]
+    public void Archived_chummerhub_does_not_package_or_log_google_credentials()
+    {
+        string projectText = File.ReadAllText(FindPath("ChummerHub", "ChummerHub.csproj"));
+        string driveHandlerText = File.ReadAllText(
+            FindPath("ChummerHub", "Services", "GoogleDrive", "DriveHandler.cs"));
+        string gitIgnoreText = File.ReadAllText(FindPath(".gitignore"));
+        string rootDockerIgnoreText = File.ReadAllText(FindPath(".dockerignore"));
+        string hubDockerIgnoreText = File.ReadAllText(FindPath("ChummerHub", ".dockerignore"));
+
+        Assert.IsNull(TryFindPath("ChummerHub", "Services", "GoogleDrive", "SINners.json"));
+        Assert.IsNull(TryFindPath("ChummerHub", "Services", "GoogleDrive", "TextFile.txt"));
+        Assert.IsFalse(projectText.Contains("Services\\GoogleDrive\\SINners.json", StringComparison.Ordinal));
+        Assert.IsFalse(driveHandlerText.Contains(
+            "AuthenticationGoogleRefreshToken retrieved from KeyVault:",
+            StringComparison.Ordinal));
+        Assert.IsFalse(driveHandlerText.Contains("GoogleChummerSINersSecret:", StringComparison.Ordinal));
+        Assert.IsFalse(driveHandlerText.Contains("GoogleChummerSINersId:", StringComparison.Ordinal));
+
+        StringAssert.Contains(gitIgnoreText, "ChummerHub/Services/GoogleDrive/SINners.json");
+        StringAssert.Contains(gitIgnoreText, "ChummerHub/Services/GoogleDrive/TextFile.txt");
+        StringAssert.Contains(rootDockerIgnoreText, "ChummerHub/Services/GoogleDrive/SINners.json");
+        StringAssert.Contains(rootDockerIgnoreText, "ChummerHub/Services/GoogleDrive/TextFile.txt");
+        StringAssert.Contains(hubDockerIgnoreText, "Services/GoogleDrive/SINners.json");
+        StringAssert.Contains(hubDockerIgnoreText, "Services/GoogleDrive/TextFile.txt");
+    }
+
+    [TestMethod]
+    public void Archived_chummerhub_container_build_fails_closed_without_explicit_migration_opt_in()
+    {
+        string dockerfileText = File.ReadAllText(FindPath("ChummerHub", "Dockerfile"));
+        string readmeText = File.ReadAllText(FindPath("ChummerHub", "README.md"));
+        const string guard =
+            "RUN test \"$CHUMMER_ALLOW_ARCHIVED_HUB_BUILD\" = \"1\" ||";
+
+        StringAssert.Contains(
+            dockerfileText,
+            "ARG CHUMMER_ALLOW_ARCHIVED_HUB_BUILD=0");
+        StringAssert.Contains(dockerfileText, guard);
+        Assert.IsLessThan(
+            dockerfileText.IndexOf("RUN dotnet restore", StringComparison.Ordinal),
+            dockerfileText.IndexOf(guard, StringComparison.Ordinal),
+            "The archived-project guard must fail before dependency restore or compilation.");
+        StringAssert.Contains(
+            readmeText,
+            "--build-arg CHUMMER_ALLOW_ARCHIVED_HUB_BUILD=1");
+        StringAssert.Contains(
+            readmeText,
+            "A zero-high/critical dependency audit and supported-runtime migration are required before removing the guard.");
+    }
+
+    [TestMethod]
+    public void Active_heads_pin_patched_transitive_security_floors()
+    {
+        string apiProjectText = File.ReadAllText(FindPath("Chummer.Api", "Chummer.Api.csproj"));
+        string avaloniaProjectText = File.ReadAllText(
+            FindPath("Chummer.Avalonia", "Chummer.Avalonia.csproj"));
+
+        StringAssert.Contains(
+            apiProjectText,
+            "<PackageReference Include=\"Microsoft.OpenApi\" Version=\"2.7.5\" />");
+        StringAssert.Contains(
+            avaloniaProjectText,
+            "<PackageReference Include=\"Tmds.DBus.Protocol\" Version=\"0.21.3\" />");
     }
 
     [TestMethod]
@@ -4548,7 +4693,8 @@ public class MigrationComplianceTests
         StringAssert.Contains(workspaceStripCodeText, "public void SetState(WorkspaceStripState state)");
         StringAssert.Contains(workspaceStripCodeText, "SetWorkspaceText(state.WorkspaceText);");
         StringAssert.Contains(summaryHeaderCodeText, "public void SetState(SummaryHeaderState state)");
-        StringAssert.Contains(summaryHeaderCodeText, "SetValues(state.Name, state.Alias, state.Karma, state.Skills, state.RuntimeSummary, state.CanInspectRuntime);");
+        StringAssert.Contains(summaryHeaderCodeText, "SetValues(");
+        StringAssert.Contains(summaryHeaderCodeText, "state.CampaignMemory);");
         StringAssert.Contains(summaryHeaderCodeText, "RuntimeInspectButton.IsEnabled = canInspectRuntime;");
         StringAssert.Contains(statusStripCodeText, "public void SetState(StatusStripState state)");
         StringAssert.Contains(statusStripCodeText, "SetValues(");
@@ -4623,9 +4769,9 @@ public class MigrationComplianceTests
         string xamlText = File.ReadAllText(xamlPath);
         string coachSidecarCodePath = FindPath("Chummer.Avalonia", "MainWindow.CoachSidecar.cs");
         string coachSidecarCodeText = File.ReadAllText(coachSidecarCodePath);
-        string coachClientPath = FindPath("Chummer.Avalonia", "AvaloniaCoachSidecarClient.cs");
+        string coachClientPath = FindPath("Chummer.Desktop.Runtime", "AvaloniaCoachSidecarClient.cs");
         string coachClientText = File.ReadAllText(coachClientPath);
-        string coachClientContractPath = FindPath("Chummer.Avalonia", "IAvaloniaCoachSidecarClient.cs");
+        string coachClientContractPath = FindPath("Chummer.Desktop.Runtime", "IAvaloniaCoachSidecarClient.cs");
         string coachClientContractText = File.ReadAllText(coachClientContractPath);
         string coachControlPath = FindPath("Chummer.Avalonia", "Controls", "CoachSidecarControl.axaml");
         string coachControlText = File.ReadAllText(coachControlPath);
@@ -4636,9 +4782,8 @@ public class MigrationComplianceTests
         string projectorTestsPath = FindPath("Chummer.Tests", "Presentation", "AvaloniaCoachSidecarProjectorTests.cs");
         string projectorTestsText = File.ReadAllText(projectorTestsPath);
 
-        StringAssert.Contains(appText, "AddSingleton<IAvaloniaCoachSidecarClient>");
-        StringAssert.Contains(appText, "HttpAvaloniaCoachSidecarClient");
-        StringAssert.Contains(appText, "InProcessAvaloniaCoachSidecarClient");
+        StringAssert.Contains(appText, "AddAvaloniaCoachSidecarClient");
+        StringAssert.Contains(coachClientText, "AddSingleton<IAvaloniaCoachSidecarClient>");
         StringAssert.Contains(mainWindowText, "private readonly IAvaloniaCoachSidecarClient _coachSidecarClient;");
         StringAssert.Contains(mainWindowText, "ResolveService<IAvaloniaCoachSidecarClient>()");
         StringAssert.Contains(xamlText, "CoachSidecarControl");
