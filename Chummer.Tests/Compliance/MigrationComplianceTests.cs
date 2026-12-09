@@ -3005,6 +3005,8 @@ public class MigrationComplianceTests
         string portalScriptText = File.ReadAllText(portalScriptPath);
         string portalPlaywrightPath = FindPath("scripts", "e2e-portal.cjs");
         string portalPlaywrightText = File.ReadAllText(portalPlaywrightPath);
+        string composePath = FindPath("docker-compose.yml");
+        string composeText = File.ReadAllText(composePath);
 
         StringAssert.Contains(portalScriptText, "CHUMMER_E2E_PLAYWRIGHT_SOFT_FAIL");
         StringAssert.Contains(portalScriptText, "skipping portal e2e: docker daemon permission denied in this environment.");
@@ -3028,6 +3030,8 @@ public class MigrationComplianceTests
         StringAssert.Contains(portalPlaywrightText, "`${baseUrl}/session/health`");
         StringAssert.Contains(portalPlaywrightText, "Desktop Downloads");
         StringAssert.Contains(portalPlaywrightText, "fallback-link");
+        StringAssert.Contains(composeText, "PORTAL_BASE_URL: \"http://chummer-portal:8080\"");
+        StringAssert.Contains(composeText, "PORTAL_VERIFY_PROXIES: \"1\"");
     }
 
     [TestMethod]
@@ -3252,7 +3256,7 @@ public class MigrationComplianceTests
     public void Desktop_download_matrix_includes_avalonia_and_blazor_desktop_artifacts()
     {
         string workflowPath = FindPath(".github", "workflows", "desktop-downloads-matrix.yml");
-        string workflowText = File.ReadAllText(workflowPath);
+        string workflowText = File.ReadAllText(workflowPath).ReplaceLineEndings("\n");
         string manifestScriptPath = FindPath("scripts", "generate-releases-manifest.sh");
         string manifestScriptText = File.ReadAllText(manifestScriptPath);
         string verifyScriptPath = FindPath("scripts", "verify-releases-manifest.sh");

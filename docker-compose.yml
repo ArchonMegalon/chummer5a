@@ -209,6 +209,9 @@ services:
     depends_on:
       - chummer-portal
     profiles: ["portal"]
+    environment:
+      PORTAL_BASE_URL: "http://chummer-portal:8080"
+      PORTAL_VERIFY_PROXIES: "1"
     command: >
       node /work/scripts/e2e-portal.cjs
 
